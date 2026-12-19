@@ -1,0 +1,16 @@
+import { Container } from "../../components/ui/container";
+import { Section } from "../../components/ui/section";
+
+export default function AboutPage() {
+  return (
+    <main>
+      <Section className="min-h-[50svh]">
+        <Container>
+          <h1 className="text-h1 font-medium tracking-[-0.035em] text-navy">
+            About Us
+          </h1>
+        </Container>
+      </Section>
+    </main>
+  );
+}
