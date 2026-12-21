@@ -8,7 +8,7 @@ export function TemporaryHero() {
         <h1 className="max-w-[1000px] text-[clamp(3.8rem,10vw,9rem)] font-normal leading-[.94] tracking-[-.055em]">Places for<br />what comes next.</h1>
         <p className="mt-8 text-sm text-white/80">A more considered way to find your place.</p>
       </div>
-      <a className="absolute bottom-11 right-gutter z-10 flex items-center gap-3 text-[11px] tracking-[.08em] text-white no-underline max-sm:left-gutter max-sm:right-auto" href="#brand-story"><span className="h-px w-8 bg-gold" />Scroll to discover</a>
+      <a className="absolute bottom-11 right-[var(--spacing-gutter)] z-10 flex items-center gap-3 text-[11px] tracking-[.08em] text-white no-underline max-sm:left-[var(--spacing-gutter)] max-sm:right-auto" href="#brand-story"><span className="h-px w-8 bg-gold" />Scroll to discover</a>
     </section>
   );
 }
