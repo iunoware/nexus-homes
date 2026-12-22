@@ -15,14 +15,6 @@ const links = [
   { label: "Contact Us", href: "/contact" },
 ];
 
-const ctaClassName = [
-  "group relative inline-flex min-h-11 items-center justify-self-center gap-[7px] px-[15px]",
-  "font-body text-[13px] font-medium whitespace-nowrap text-[color:var(--navbar-cta-ink)] transition-colors duration-200",
-  "before:absolute before:inset-x-0 before:inset-y-1 before:z-0 before:rounded-full before:border before:border-[color:var(--navbar-cta-border)] before:bg-[color:var(--navbar-cta-background)] before:transition-colors",
-  "hover:text-[color:var(--navbar-cta-hover-ink)] hover:before:border-[color:var(--navbar-cta-hover)] hover:before:bg-[color:var(--navbar-cta-hover)]",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--navbar-ink)] max-md:gap-[5px] max-md:px-[11px]",
-].join(" ");
-
 type TransitionPhase = "covering" | "uncovering" | "resetting" | null;
 
 export function Navbar() {
@@ -342,6 +334,20 @@ export function Navbar() {
   }, [transition]);
 
   const activePath = pathname === "/" ? "/" : pathname.replace(/\/$/, "");
+  const ctaClassName = `group relative inline-flex min-h-11 items-center justify-self-center gap-[7px] px-[15px] whitespace-nowrap font-body text-[13px] font-medium text-navy transition-colors duration-200 before:absolute before:inset-x-0 before:inset-y-1 before:z-0 before:rounded-full before:border before:bg-white before:transition-colors hover:before:border-background hover:before:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 max-md:gap-[5px] max-md:px-[11px] ${
+    theme === "light"
+      ? "before:border-navy focus-visible:outline-navy"
+      : "before:border-transparent focus-visible:outline-white"
+  }`;
+  const transitionClassName = `fixed inset-0 z-[80] grid place-items-center bg-navy pointer-events-none transition-transform duration-[650ms] ease-smooth motion-reduce:duration-[1ms] motion-reduce:delay-0 ${
+    transition === "covering"
+      ? "translate-x-0 delay-[160ms]"
+      : transition === "uncovering"
+        ? "-translate-x-full"
+        : transition === "resetting"
+          ? "translate-x-full !transition-none"
+          : "translate-x-full"
+  }`;
 
   return (
     <>
@@ -349,7 +355,7 @@ export function Navbar() {
         ref={navbarRef}
         id="site-navbar"
         data-theme={theme}
-        className="site-navbar fixed inset-x-0 top-0 z-40 h-22 border-0 bg-transparent text-navy shadow-none backdrop-blur-none transition-colors duration-300 data-[theme=dark]:text-white max-md:h-18"
+        className="fixed inset-x-0 top-0 z-40 h-22 border-0 bg-transparent text-navy shadow-none backdrop-blur-none transition-colors duration-300 data-[theme=dark]:text-white max-md:h-18"
       >
         <Container className="grid h-full grid-cols-[1fr_auto_1fr] items-center">
           <Link
@@ -403,7 +409,7 @@ export function Navbar() {
           <button
             ref={menuButtonRef}
             type="button"
-            className="inline-flex min-h-11 min-w-11 items-center justify-end justify-self-end font-body text-[14px] font-medium text-[color:var(--navbar-ink)] transition-colors duration-200"
+            className={`inline-flex min-h-11 min-w-11 items-center justify-end justify-self-end font-body text-[14px] font-medium transition-colors duration-200 ${theme === "dark" ? "text-white" : "text-navy"}`}
             aria-expanded={menuOpen}
             aria-controls="navigation-panel"
             onClick={() => setMenuOpen((open) => !open)}
@@ -426,8 +432,7 @@ export function Navbar() {
       <div
         id="navigation-panel"
         ref={panelRef}
-        className="navigation-panel fixed inset-y-0 right-0 z-[60] min-w-[320px] max-w-[520px] w-[32vw] overflow-y-auto bg-white text-navy max-md:w-full max-md:min-w-0"
-        style={{ visibility: "hidden" }}
+        className="invisible fixed inset-y-0 right-0 z-[60] min-w-[320px] w-[32vw] max-w-[520px] overflow-y-auto bg-white text-navy max-md:w-full max-md:min-w-0"
         role="dialog"
         aria-modal="true"
         aria-label="Main navigation"
@@ -476,12 +481,12 @@ export function Navbar() {
 
       <div
         aria-hidden="true"
-        className={`page-transition${transition ? ` is-${transition}` : ""}`}
+        className={transitionClassName}
         onTransitionEnd={handleTransitionEnd}
       >
-        <div className="page-transition__brand">
+        <div className="flex flex-col items-center gap-[22px] font-heading text-[clamp(28px,4vw,48px)] font-medium tracking-[-.035em] text-white">
           <span>Nexus Homes</span>
-          <span className="page-transition__accent" />
+          <span className="h-0.5 w-[72px] bg-gold" />
         </div>
       </div>
     </>

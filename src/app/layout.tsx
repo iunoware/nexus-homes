@@ -26,9 +26,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${spaceGrotesk.variable} ${manrope.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col">
         <Navbar />
-        <div id="page-content">{children}</div>
+        <div id="page-content" className="pt-22 max-md:pt-18">{children}</div>
       </body>
     </html>
   );
