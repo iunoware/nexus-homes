@@ -29,6 +29,7 @@ export function Navbar() {
   const backdropRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const menuTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const pendingNavigationRef = useRef<string | null>(null);
   const transitionTargetRef = useRef<string | null>(null);
   const navigationStartedRef = useRef(false);
   const previousPathnameRef = useRef(pathname);
@@ -109,7 +110,16 @@ export function Navbar() {
       menuTimelineRef.current = gsap
         .timeline({
           paused: true,
-          onReverseComplete: () => gsap.set(panel, { visibility: "hidden" }),
+          onReverseComplete: () => {
+            gsap.set(panel, { visibility: "hidden" });
+
+            const href = pendingNavigationRef.current;
+
+            if (href) {
+              pendingNavigationRef.current = null;
+              router.push(href);
+            }
+          },
         })
         .set(panel, { visibility: "visible" }, 0)
         .to(backdrop, { autoAlpha: 1, duration: 0.35 }, 0)
@@ -140,7 +150,7 @@ export function Navbar() {
       context.revert();
       menuTimelineRef.current = null;
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const timeline = menuTimelineRef.current;
@@ -426,7 +436,9 @@ export function Navbar() {
         aria-label="Close navigation menu"
         tabIndex={menuOpen ? 0 : -1}
         aria-hidden={!menuOpen}
-        onClick={closeMenu}
+        onClick={() => {
+          closeMenu();
+        }}
       />
 
       <div
@@ -462,7 +474,7 @@ export function Navbar() {
                     href={link.href}
                     className="flex min-h-10 items-center gap-2.5 text-left"
                     aria-current={activePath === link.href ? "page" : undefined}
-                    onClick={(event) => handleLinkClick(event, link.href)}
+                    onClick={closeMenu}
                   >
                     <span
                       className={`size-[5px] shrink-0 rounded-full ${activePath === link.href ? "bg-gold" : "bg-transparent"}`}
