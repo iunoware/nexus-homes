@@ -2,195 +2,246 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import aerialImage from "../../../public/images/pa-brothers-nagar-aerial.webp";
-import entranceImage from "../../../public/images/pa-brothers-nagar-entrance.webp";
-import communityImage from "../../../public/images/pa-brothers-nagar-community.webp";
-import { Button } from "../../components/ui/button";
+import { Container } from "../../components/ui/container";
+
+const featuredProject = {
+  label: "Featured Project",
+  title: "PA Brothers Nagar",
+  description:
+    "A new beginning awaits in Tirunelveli. Discover PA Brothers Nagar, a residential plotted development by Nexus Homes.",
+  href: "/properties?type=plots",
+  image: {
+    src: aerialImage,
+    alt: "Aerial view of the PA Brothers Nagar residential plotted development in Tirunelveli",
+  },
+  details: [
+    { label: "Category", value: "Residential plotted development" },
+    { label: "Date", value: "Ongoing · 2026" },
+    { label: "Photos", value: "3 photos" },
+  ],
+} as const;
 
 export function FeaturedDevelopment() {
-  const section = useRef<HTMLElement>(null);
-  const mainPhoto = useRef<HTMLDivElement>(null);
-  const rightPhotos = useRef<HTMLDivElement>(null);
-  const aerial = useRef<HTMLImageElement>(null);
-  const entrance = useRef<HTMLImageElement>(null);
-  const community = useRef<HTMLImageElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const imageRevealRef = useRef<HTMLDivElement>(null);
+  const imageScaleRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLParagraphElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const detailsRef = useRef<HTMLDListElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
     const media = gsap.matchMedia();
-    media.add(
-      "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
-      () => {
-        gsap.set(mainPhoto.current, { width: "100%" });
-        gsap.set(rightPhotos.current, { clipPath: "inset(0 0 0 100%)" });
-        gsap.set([aerial.current, entrance.current, community.current], {
-          scale: 1.045,
-          transformOrigin: "center center",
-        });
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      const section = sectionRef.current;
+      const imageReveal = imageRevealRef.current;
+      const imageScale = imageScaleRef.current;
+      const label = labelRef.current;
+      const title = titleRef.current;
+      const description = descriptionRef.current;
+      const rows = detailsRef.current
+        ? Array.from(detailsRef.current.children)
+        : [];
+      const cta = ctaRef.current;
 
-        const timeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: section.current,
-            start: "top 72%",
-            end: "bottom 24%",
-            scrub: 0.7,
-            invalidateOnRefresh: true,
+      if (!section || !imageReveal || !imageScale) return;
+
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top 82%",
+          once: true,
+        },
+        defaults: { ease: "power3.out" },
+      });
+
+      timeline
+        .from(
+          imageReveal,
+          {
+            clipPath: "inset(0 100% 0 0)",
+            duration: 1,
+            ease: "power3.inOut",
+            clearProps: "clipPath",
           },
-        });
+          0,
+        )
+        .from(
+          imageScale,
+          {
+            scale: 1.07,
+            duration: 1.2,
+            transformOrigin: "center center",
+            clearProps: "transform",
+          },
+          0,
+        );
 
-        timeline
-          .to(mainPhoto.current, { width: "65%", ease: "none" }, 0)
-          .to(
-            rightPhotos.current,
-            { clipPath: "inset(0 0 0 0%)", ease: "none" },
-            0,
-          )
-          .to(
-            [aerial.current, entrance.current, community.current],
-            { scale: 1, ease: "none" },
-            0,
-          );
-      },
-    );
+      if (label) {
+        timeline.from(
+          label,
+          {
+            autoAlpha: 0,
+            duration: 0.5,
+            clearProps: "opacity,visibility",
+          },
+          0.18,
+        );
+      }
+
+      if (title) {
+        timeline.from(
+          title,
+          {
+            y: 22,
+            autoAlpha: 0,
+            duration: 0.7,
+            clearProps: "transform,opacity,visibility",
+          },
+          0.26,
+        );
+      }
+
+      if (description) {
+        timeline.from(
+          description,
+          {
+            y: 14,
+            autoAlpha: 0,
+            duration: 0.6,
+            clearProps: "transform,opacity,visibility",
+          },
+          0.4,
+        );
+      }
+
+      if (rows.length > 0) {
+        timeline.from(
+          rows,
+          {
+            y: 10,
+            autoAlpha: 0,
+            duration: 0.5,
+            stagger: 0.08,
+            clearProps: "transform,opacity,visibility",
+          },
+          0.5,
+        );
+      }
+
+      if (cta) {
+        timeline.from(
+          cta,
+          {
+            y: 8,
+            autoAlpha: 0,
+            duration: 0.5,
+            clearProps: "transform,opacity,visibility",
+          },
+          0.74,
+        );
+      }
+    });
 
     return () => media.revert();
   }, []);
 
   return (
     <section
-      ref={section}
-      aria-labelledby="featured-development-title"
-      className="relative min-h-svh overflow-hidden bg-navy text-white lg:h-svh"
+      ref={sectionRef}
+      id="featured-project"
+      aria-labelledby="featured-project-title"
+      className="overflow-x-clip bg-background py-section text-navy"
     >
-      <div className="mx-auto flex min-h-svh max-w-site flex-col px-gutter pb-8 pt-24 lg:h-full lg:min-h-0 lg:justify-center lg:pb-6 lg:pt-[max(5.5rem,11svh)]">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-          <div className="min-w-0 flex-1">
-            <p className="mb-2 text-xs uppercase tracking-[.17em] text-gold">
-              Featured Development
-            </p>
-            <h2
-              id="featured-development-title"
-              className="m-0 text-[clamp(2.5rem,5.2vw,4.5rem)] font-normal leading-[.98] tracking-[-.045em] text-white"
-            >
-              PA Brothers Nagar
-            </h2>
-          </div>
-
-          <dl className="grid w-full gap-x-7 gap-y-3 sm:grid-cols-2 lg:w-auto lg:max-w-[39rem] lg:grid-cols-3">
-            <div>
-              <dt className="mb-1 text-[10px] uppercase tracking-[.14em] text-white/60">
-                Location
-              </dt>
-              <dd className="m-0 text-sm leading-snug text-white">
-                Tirunelveli, Tamil Nadu
-              </dd>
-            </div>
-            <div>
-              <dt className="mb-1 text-[10px] uppercase tracking-[.14em] text-white/60">
-                Property type
-              </dt>
-              <dd className="m-0 text-sm leading-snug text-white">
-                Residential plotted development
-              </dd>
-            </div>
-            <div>
-              <dt className="mb-1 text-[10px] uppercase tracking-[.14em] text-white/60">
-                Status
-              </dt>
-              <dd className="m-0 flex items-center gap-2 text-sm leading-snug text-white">
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-gold"
-                />
-                Ongoing
-              </dd>
-            </div>
-          </dl>
-        </header>
-
-        <div className="nh-development__composition relative isolate aspect-[1.38] w-full overflow-hidden bg-white/10 lg:h-[min(42svh,28rem)] lg:aspect-auto">
-          <div
-            ref={mainPhoto}
-            className="absolute inset-y-0 left-0 z-10 w-[65%] overflow-hidden"
-          >
-            <Image
-              ref={aerial}
-              src={aerialImage}
-              alt="Aerial view of the PA Brothers Nagar residential development"
-              fill
-              priority
-              sizes="(max-width: 1023px) 65vw, 65vw"
-              className="object-cover"
-            />
-          </div>
-
-          <div
-            ref={rightPhotos}
-            className="absolute inset-y-0 left-[65%] right-0 z-20 flex flex-col gap-2 pl-2"
-          >
-            <div className="relative min-h-0 flex-1 overflow-hidden">
-              <Image
-                ref={entrance}
-                src={entranceImage}
-                alt="Entrance to PA Brothers Nagar"
-                fill
-                sizes="(max-width: 1023px) 35vw, 35vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="relative min-h-0 flex-1 overflow-hidden">
-              <Image
-                ref={community}
-                src={communityImage}
-                alt="Internal view of the PA Brothers Nagar development"
-                fill
-                sizes="(max-width: 1023px) 35vw, 35vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-col gap-4 border-t border-white/20 pt-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-[58ch]">
-            <p className="mb-2 text-[10px] uppercase tracking-[.14em] text-white/60">
-              Conceptual imagery
-            </p>
-            <p className="m-0 text-sm leading-[1.65] text-white/80">
-              A new beginning awaits in Tirunelveli. Discover PA Brothers Nagar,
-              a residential plotted development by Nexus Homes.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-x-7 gap-y-4">
+      <Container>
+        <div className="grid grid-cols-1 items-center gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-10 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] lg:gap-14 xl:gap-16">
+          <div ref={imageRevealRef} className="w-full overflow-hidden">
             <Link
-              href="/properties?type=plots"
-              className="inline-flex min-h-11 items-center gap-3 text-sm text-white underline decoration-gold underline-offset-[7px] transition-colors hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold motion-reduce:transition-none"
+              href={featuredProject.href}
+              aria-label={`View ${featuredProject.title} project`}
+              className="group relative block aspect-[4/3] w-full overflow-hidden bg-border focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:aspect-[16/10]"
             >
-              Explore Project
-              <svg
-                className="size-4"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 13 13 3M5 3h8v8"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
+              <div ref={imageScaleRef} className="relative size-full">
+                <Image
+                  src={featuredProject.image.src}
+                  alt={featuredProject.image.alt}
+                  fill
+                  sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1023px) 58vw, (max-width: 1440px) 60vw, 811px"
+                  className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 />
-              </svg>
+              </div>
             </Link>
-            <Button href="/contact" variant="inverse" className="min-h-13">
-              Book a Site Visit
-            </Button>
+          </div>
+
+          <div className="flex flex-col justify-center">
+            <p
+              ref={labelRef}
+              className="mb-4 text-eyebrow font-medium uppercase tracking-[0.18em] text-muted"
+            >
+              {featuredProject.label}
+            </p>
+
+            <h2
+              ref={titleRef}
+              id="featured-project-title"
+              className="text-balance font-heading text-[clamp(2rem,3.3vw,3rem)] font-normal leading-[1.08] tracking-[-0.03em] text-navy"
+            >
+              {featuredProject.title}
+            </h2>
+
+            <p
+              ref={descriptionRef}
+              className="mt-5 max-w-[38ch] text-body leading-[1.7] text-muted"
+            >
+              {featuredProject.description}
+            </p>
+
+            <dl ref={detailsRef} className="mt-8">
+              {featuredProject.details.map((detail) => (
+                <div
+                  key={detail.label}
+                  className="flex items-baseline justify-between gap-4 border-t border-border py-3.5"
+                >
+                  <dt className="shrink-0 text-eyebrow uppercase tracking-[0.14em] text-muted">
+                    {detail.label}
+                  </dt>
+                  <dd className="m-0 text-right text-small leading-snug text-navy tabular-nums">
+                    {detail.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <div ref={ctaRef} className="mt-7">
+              <Link
+                href={featuredProject.href}
+                className="group inline-flex min-h-11 items-center gap-2.5 text-small font-medium tracking-[0.01em] text-navy transition-colors duration-300 ease-smooth hover:text-royal-blue focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold motion-reduce:transition-none"
+              >
+                <span>View the project</span>
+                <svg
+                  className="size-4 transition-transform duration-300 ease-smooth group-hover:translate-x-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.5 8h10.5M9 4l4 4-4 4"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                  />
+                </svg>
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
