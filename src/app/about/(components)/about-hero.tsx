@@ -128,7 +128,7 @@ export default function AboutHero() {
         aria-hidden="true"
         className="pointer-events-none absolute left-0 top-[53%] z-0 w-full overflow-visible"
       >
-        <span className="block w-max whitespace-nowrap font-heading text-[clamp(220px,42vw,684px)] font-bold leading-[0.85] tracking-[-0.095em] text-black">
+        <span className="block w-max whitespace-nowrap font-heading text-[clamp(210px,36vw,600px)] font-bold leading-[0.95] tracking-[-0.095em] text-black">
           NEXUS
         </span>
       </div>
