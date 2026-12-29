@@ -1,6 +1,7 @@
 import { BrandIntroduction } from "./(components)/brand-introduction";
 import { PropertyExploration } from "./(components)/property-exploration";
 import { FeaturedDevelopment } from "./(components)/featured-development";
+import { WhyNexusHomes } from "./(components)/why-nexus-homes";
 import { TemporaryHero } from "./(components)/temporary-hero";
 
 export default function Home() {
@@ -10,6 +11,7 @@ export default function Home() {
       <BrandIntroduction />
       <PropertyExploration />
       <FeaturedDevelopment />
+      <WhyNexusHomes />
     </main>
   );
 }

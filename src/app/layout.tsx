@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
 import { Navbar } from "../components/layout/navbar";
+import FloatingButtons from "../components/FloatingButtons";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <Navbar />
         <div id="page-content" className="pt-22 max-md:pt-18">{children}</div>
+        <FloatingButtons />
       </body>
     </html>
   );
