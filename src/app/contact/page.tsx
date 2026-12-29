@@ -1,16 +1,26 @@
-import { Container } from "../../components/ui/container";
-import { Section } from "../../components/ui/section";
+import type { Metadata } from "next";
+import ContactHero from "./(components)/ContactHero";
+import ContactInfo from "./(components)/ContactInfo";
+import EnquiryForm from "./(components)/EnquiryForm";
+// import ContactFooter from "./(components)/ContactFooter";
+import { contactSite } from "./(components)/contact-config";
+
+export const metadata: Metadata = {
+  title: `Contact Us | ${contactSite.name}`,
+  description: "Send a property enquiry or book a site visit with Nexus Homes.",
+};
 
 export default function ContactPage() {
   return (
-    <main>
-      <Section className="min-h-[50svh]">
-        <Container>
-          <h1 className="text-h1 font-medium tracking-[-0.035em] text-navy">
-            Contact Us
-          </h1>
-        </Container>
-      </Section>
-    </main>
+    <>
+      <main className="overflow-x-clip bg-background">
+        <div className="-mt-22 max-md:-mt-18">
+          <ContactHero />
+        </div>
+        <ContactInfo />
+        <EnquiryForm />
+      </main>
+      {/* <ContactFooter /> */}
+    </>
   );
 }
