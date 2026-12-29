@@ -93,7 +93,7 @@ export default function FeaturedWork() {
           gsap.set(cards, {
             scale: 1,
             transformOrigin: "center top",
-            yPercent: 105,
+            yPercent: 115, // was 105
           });
           gsap.set(cards[0], { yPercent: 0 });
 
@@ -140,7 +140,7 @@ export default function FeaturedWork() {
     <section
       ref={sectionRef}
       aria-labelledby="featured-work-heading"
-      className="relative w-full bg-background py-[var(--spacing-section)]"
+      className="relative w-full bg-background pt-[var(--spacing-section)] pb-0"
     >
       <div className="w-full">
         <h2
@@ -152,7 +152,7 @@ export default function FeaturedWork() {
 
         <div
           ref={stageRef}
-          className="relative mt-[clamp(3.5rem,8vw,7.5rem)] w-full bg-transparent md:h-[88svh] md:min-h-[44rem] md:overflow-visible motion-reduce:md:h-auto motion-reduce:md:min-h-0"
+          className="relative mt-[clamp(3.5rem,8vw,7.5rem)] w-full md:h-svh md:min-h-[44rem] md:overflow-hidden motion-reduce:md:h-auto motion-reduce:md:min-h-0 motion-reduce:md:overflow-visible"
         >
           {featuredWork.map((work, index) => (
             <article

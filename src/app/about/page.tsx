@@ -1,6 +1,7 @@
 import AboutHero from "./(components)/about-hero";
 import WhoWeAre from "./(components)/who-we-are";
 import FeaturedWork from "./(components)/FeaturedWork";
+import OurProcess from "./(components)/ourprocess";
 
 export default function AboutPage() {
   return (
@@ -8,9 +9,17 @@ export default function AboutPage() {
       <AboutHero />
       <WhoWeAre />
       <FeaturedWork />
+      <OurProcess />
     </main>
   );
 }
+// export default function ourProcess() {
+//   return (
+//     <section className="min-h-screen bg-background">
+//       <h2>Our Process</h2>
+//     </section>
+//   );
+// }
 
 // export default function AboutPage() {
 //   return (
