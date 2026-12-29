@@ -156,7 +156,7 @@ export default function WhoWeAre() {
 
         <p
           ref={paragraphRef}
-          className="mx-auto mt-8 max-w-[1350px] font-heading text-[clamp(2rem,4.2vw,4rem)] font-medium leading-[1.25] tracking-[-0.045em]"
+          className="mx-auto mt-8 max-w-[1250px] font-heading text-[clamp(2rem,4vw,4rem)] font-medium leading-[1.25] tracking-[-0.045em]"
         >
           {introductionWords.map((word, index) => (
             <span
