@@ -16,7 +16,7 @@ export default function ContactPage() {
       <main className="overflow-x-clip bg-background">
         <div className="-mt-22 max-md:-mt-18">
           <ContactHero />
-        </div>
+        </div> 
         <ContactInfo />
         <EnquiryForm />
       </main>
