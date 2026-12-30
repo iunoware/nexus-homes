@@ -8,9 +8,9 @@ const TIME_PRESETS = ["morning", "evening", "night"] as const;
 type TimeOfDay = (typeof TIME_PRESETS)[number];
 
 const morningClimate = {
-  sunlight: 5.15,
+  sunlight: 5.3,
   elevation: 32,
-  sky: 1.9,
+  sky: 1.4,
   fog: 0.00125,
   exposure: 0.94,
   wind: 0.22,
@@ -23,6 +23,9 @@ type Flight = Awaited<
 >;
 
 const finale = 0.9;
+const INTRO_SCROLL_SHARE = 0.12;
+const toScrollProgress = (flightProgress: number) =>
+  INTRO_SCROLL_SHARE + flightProgress * (1 - INTRO_SCROLL_SHARE);
 
 export function DevelopmentFlight({
   children,
@@ -30,7 +33,7 @@ export function DevelopmentFlight({
   climate = morningClimate,
 }: {
   children: ReactNode;
-  categories: { label: string; start: number }[];
+  categories: { label: string; start: number; annotation: string; detail: string }[];
   climate?: Climate;
 }) {
   const root = useRef<HTMLElement>(null);
@@ -51,7 +54,7 @@ export function DevelopmentFlight({
     const scroll = trigger.current;
     if (!scroll) return;
     const end = categories[index + 1]?.start ?? finale;
-    const target = (categories[index].start + end) / 2;
+    const target = toScrollProgress((categories[index].start + end) / 2);
     window.scrollTo({
       top: scroll.start + target * (scroll.end - scroll.start),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -66,6 +69,7 @@ export function DevelopmentFlight({
     const panel = controls.current;
     const chapters = section.querySelectorAll<HTMLElement>("[data-chapter]");
     const buttons = section.querySelectorAll("nav button");
+    const annotations = section.querySelectorAll<HTMLElement>("[data-annotation]");
     const starts = [0, ...categories.map(({ start }) => start), finale];
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
@@ -75,22 +79,50 @@ export function DevelopmentFlight({
       const reduced = context.conditions!.reduce;
       const progress = { value: 0 };
       let current = -1;
+      const reveals = reduced ? [] : categories.map((_, i) => {
+        const chapter = chapters[i + 1];
+        return gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
+          .from(chapter.querySelector("[data-label]"), { opacity: 0, duration: 0.3 }, 0.14)
+          .from(chapter.querySelector("[data-rule]"), { scaleX: 0, duration: 0.5 }, 0.18)
+          .from(chapter.querySelectorAll("[data-heading-line]"), {
+            yPercent: 108, stagger: 0.075, duration: 0.55,
+          }, 0.2)
+          .from(chapter.querySelector("[data-description]"), {
+            opacity: 0, duration: 0.36,
+          }, 0.48);
+      });
 
       function update() {
-        const index = starts.findLastIndex((start) => progress.value >= start);
+        const sceneReady = section.dataset.ready === "true";
+        const inEntrance = sceneReady && progress.value < INTRO_SCROLL_SHARE * 0.86;
+        section.toggleAttribute("data-entrance", inEntrance);
+
+        // The plot hold shifts the actual camera frame relative to raw scroll.
+        const effective = flight.current?.seek(progress.value) ??
+          Math.max(0, (progress.value - INTRO_SCROLL_SHARE) / (1 - INTRO_SCROLL_SHARE));
+        const index =
+          effective < 0
+            ? -1
+            : Math.max(
+                0,
+                starts.findLastIndex((start) => effective >= start),
+              );
+
         if (index !== current) {
+          reveals[current - 1]?.pause();
+          reveals[index - 1]?.restart();
           current = index;
           section.toggleAttribute("data-exploring", index > 0);
           chapters.forEach((chapter, i) => {
-            chapter.toggleAttribute("data-active", i === index);
-            chapter.inert = i !== index;
+            const active = i === index;
+            chapter.toggleAttribute("data-active", active);
+            chapter.inert = !active;
           });
           buttons.forEach((button, i) => {
             if (i + 1 === index) button.setAttribute("aria-current", "step");
             else button.removeAttribute("aria-current");
           });
         }
-        flight.current?.seek(progress.value);
       }
 
       const tween = gsap.to(progress, {
@@ -126,6 +158,12 @@ export function DevelopmentFlight({
         controller.abort();
         flight.current = null;
         section.removeAttribute("data-ready");
+        section.removeAttribute("data-entrance");
+        annotations.forEach((note) => note.removeAttribute("data-visible"));
+        if (current < 0) {
+          chapters[0].toggleAttribute("data-active", true);
+          chapters[0].inert = false;
+        }
         if (panel) panel.hidden = true;
       }
 
@@ -148,11 +186,11 @@ export function DevelopmentFlight({
           timeOfDayRef.current === "morning"
             ? { ...LIGHTING_PRESETS.morning, ...climate }
             : LIGHTING_PRESETS[timeOfDayRef.current];
-        const scene = await createFlight(surface, initialPreset, signal);
+        const scene = await createFlight(surface, initialPreset, signal, annotations);
         if (signal.aborted) return;
         flight.current = scene;
-        scene.seek(progress.value);
         section.dataset.ready = "true";
+        update();
         if (panel && new URLSearchParams(location.search).has("scene"))
           panel.hidden = false;
       }
@@ -174,10 +212,10 @@ export function DevelopmentFlight({
   return (
     <section
       ref={root}
-      className="group/flight relative h-[600svh] bg-navy text-white max-sm:h-[500svh]"
+      className="group/flight relative h-[680svh] overflow-x-clip bg-navy text-white max-sm:h-[580svh]"
       aria-label="Nexus Homes introduction"
     >
-      <div className="sticky top-0 isolate h-svh overflow-hidden">
+      <div className="sticky top-0 isolate h-svh overflow-clip">
         <div
           aria-hidden="true"
           className="absolute inset-0 animate-nh-image-in bg-[url('/images/hero-plotted-development.webp')] bg-cover bg-position-[center_54%] motion-reduce:animate-none"
@@ -187,16 +225,47 @@ export function DevelopmentFlight({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-700 group-data-[ready]/flight:not-data-missing:opacity-100 motion-reduce:transition-none"
         />
+        {categories.map(({ annotation, detail }) => (
+          <details
+            key={annotation}
+            open
+            data-annotation
+            className="group/note invisible absolute top-0 left-0 z-10 w-60 opacity-0 transition-opacity duration-300 ease-smooth [text-shadow:0_1px_2px_var(--color-navy),0_0_4px_var(--color-navy),0_0_10px_rgb(0_0_0/.65)] data-visible:visible data-visible:opacity-100 in-[body:has(.chatbot-panel)]:hidden max-lg:hidden motion-reduce:hidden"
+          >
+            <summary className="absolute -top-20 left-12 flex h-11 w-48 cursor-pointer list-none items-center text-[10px] font-semibold uppercase tracking-[.14em] focus-visible:outline-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
+              <svg aria-hidden="true" className="pointer-events-none absolute top-1/2 -left-12 h-[58px] w-12 overflow-visible stroke-gold" fill="none">
+                <path d="M0 58 28 0H40" />
+              </svg>
+              <span aria-hidden="true" className="absolute top-[58px] -left-[70px] grid size-11 place-items-center">
+                <span className="grid size-4 place-items-center rounded-full border border-white/85 shadow-sm transition-transform group-hover/note:scale-125 group-focus-within/note:scale-125">
+                  <span className="size-2 rounded-full bg-gold" />
+                </span>
+              </span>
+              {annotation}
+            </summary>
+            <p className="pointer-events-none absolute -top-11 left-12 w-48 text-[13px] leading-snug text-balance">
+              {detail}
+            </p>
+          </details>
+        ))}
         <div className="relative isolate mx-auto flex h-full max-w-site flex-col justify-end px-gutter pb-[clamp(1rem,4svh,3rem)] [text-shadow:0_1px_3px_rgb(0_0_0/.4),0_3px_12px_rgb(0_0_0/.24)] max-sm:pb-3">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 right-[calc(var(--spacing-gutter)-10rem)] -z-10 h-68 w-96 bg-[radial-gradient(ellipse_closest-side,rgb(0_0_0/.48),transparent)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 -left-[32%] -z-10 w-[95%] bg-[radial-gradient(ellipse_50%_64%_at_50%_82%,rgb(0_0_0/.42),transparent)] max-sm:-left-[55%] max-sm:w-[185%] max-sm:bg-[radial-gradient(ellipse_50%_47%_at_50%_87%,rgb(0_0_0/.48),transparent)]"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_52%_64%_at_15%_82%,rgb(0_0_0/.44),transparent)] max-sm:bg-[radial-gradient(ellipse_92%_47%_at_38%_87%,rgb(0_0_0/.5),transparent)]"
           />
           <div className="mb-[clamp(2rem,8svh,6rem)] grid items-end sm:max-w-[52%] max-sm:mb-6 [@media(max-height:500px)]:mb-2">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none invisible col-start-1 row-start-1 opacity-0 transition-[opacity,visibility,translate] duration-500 ease-smooth group-data-[entrance]/flight:visible group-data-[entrance]/flight:opacity-100 motion-safe:not-group-data-[entrance]/flight:translate-y-2 motion-reduce:hidden"
+            >
+              <p className="mb-5 flex items-center gap-3 text-eyebrow font-medium uppercase tracking-[.16em] max-sm:mb-4 max-sm:text-[11px]">
+                <span className="h-px w-8 bg-gold" />
+                Welcome to Nexus Homes
+              </p>
+              <p className="max-w-[14ch] text-h2 font-normal leading-[1.05] tracking-[-.04em] text-balance">
+                Every great beginning has a place.
+              </p>
+            </div>
             {children}
           </div>
           <div className="flex items-center gap-[6vw] max-md:flex-col max-md:items-start max-md:gap-4 max-sm:gap-7">
@@ -240,7 +309,7 @@ export function DevelopmentFlight({
           <div
             role="group"
             aria-label="Time of day lighting"
-            className="flex items-center gap-3 opacity-0 transition-opacity duration-500 ease-smooth [text-shadow:0_1px_3px_rgb(0_0_0/.48)] group-data-[ready]/flight:pointer-events-auto group-data-[ready]/flight:opacity-100 max-sm:gap-2.5"
+            className="flex items-center gap-3 opacity-0 transition-opacity duration-500 ease-smooth group-data-[entrance]/flight:text-navy group-data-[ready]/flight:pointer-events-auto group-data-[ready]/flight:opacity-100 max-sm:gap-2.5"
           >
             {TIME_PRESETS.map((preset, index) => {
               const active = timeOfDay === preset;
@@ -250,13 +319,13 @@ export function DevelopmentFlight({
                   className="flex items-center gap-3 max-sm:gap-2.5"
                 >
                   {index > 0 && (
-                    <span aria-hidden="true" className="h-2.5 w-px bg-white/30" />
+                    <span aria-hidden="true" className="h-2.5 w-px bg-current opacity-30" />
                   )}
                   <button
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleTimeOfDay(preset)}
-                    className="inline-flex min-h-9 items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-white/60 transition-colors duration-300 ease-smooth hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold aria-pressed:text-white max-sm:text-[9.5px] max-sm:tracking-[0.15em]"
+                    className="inline-flex min-h-9 items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.2em] opacity-85 text-shadow-sm text-shadow-navy transition-[color,opacity] duration-300 ease-smooth group-data-[entrance]/flight:text-shadow-none hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold aria-pressed:opacity-100 max-sm:text-[9.5px] max-sm:tracking-[0.15em]"
                   >
                     <span
                       aria-hidden="true"

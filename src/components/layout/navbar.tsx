@@ -419,7 +419,7 @@ export function Navbar() {
           <button
             ref={menuButtonRef}
             type="button"
-            className={`inline-flex min-h-11 min-w-11 items-center justify-end justify-self-end font-body text-[14px] font-medium transition-colors duration-200 ${theme === "dark" ? "text-white" : "text-navy"}`}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-end justify-self-end font-body text-[14px] font-medium transition-colors duration-200 ${theme === "dark" ? "text-white" : "text-navy"} ${pathname === "/" && theme === "dark" ? "text-shadow-sm text-shadow-navy in-[body:has([data-entrance])]:text-navy in-[body:has([data-entrance])]:text-shadow-none" : ""}`}
             aria-expanded={menuOpen}
             aria-controls="navigation-panel"
             onClick={() => setMenuOpen((open) => !open)}
