@@ -3,35 +3,42 @@ import { DevelopmentFlight } from "./development-flight";
 const properties = [
   {
     label: "Plots",
-    name: "Residential Plots",
+    name: "Plots",
     start: 0.15,
-    headline: "Find the space to build your future.",
-    description:
-      "Thoughtfully planned residential plots that give you the freedom to create a place of your own.",
+    headline: ["A place", "to begin."],
+    description: "Thoughtfully planned plots. Room to build your future.",
+    annotation: "Planned plots",
+    detail: "Space to create something of your own.",
   },
   {
     label: "Villas",
     name: "Ready-to-Move Villas",
     start: 0.35,
-    headline: "Your dream home, already waiting.",
+    headline: ["Your home.", "Already built."],
     description:
       "Beautifully designed homes, ready for the next chapter of your life.",
+    annotation: "Ready-to-Move Villas",
+    detail: "Designed for contemporary living.",
   },
   {
     label: "Apartments",
     name: "Apartments",
     start: 0.55,
-    headline: "More room for life’s possibilities.",
+    headline: ["More room", "for life."],
     description:
       "Modern living spaces designed around comfort, convenience and community.",
+    annotation: "Contemporary Apartments",
+    detail: "Comfort, convenience and community.",
   },
   {
     label: "Commercial",
     name: "Commercial Spaces",
     start: 0.75,
-    headline: "Spaces where businesses grow.",
+    headline: ["Where ambition", "finds space."],
     description:
       "Thoughtfully considered commercial spaces for businesses with ambitions.",
+    annotation: "Commercial Spaces",
+    detail: "Spaces designed for growing businesses.",
   },
 ];
 
@@ -46,9 +53,7 @@ const chapterStyle =
 
 export function CinematicHero() {
   return (
-    <DevelopmentFlight
-      categories={properties.map(({ label, start }) => ({ label, start }))}
-    >
+    <DevelopmentFlight categories={properties}>
       <div data-chapter data-active="" className={chapterStyle}>
         <p className={labelStyle}>
           <span className="h-px w-8 bg-gold" />
@@ -68,14 +73,24 @@ export function CinematicHero() {
         </p>
       </div>
       {properties.map(({ name, headline, description }, index) => (
-        <div key={name} data-chapter className={chapterStyle}>
-          <p className={labelStyle}>
+        <div
+          key={name}
+          data-chapter
+          className="invisible col-start-1 row-start-1 opacity-0 transition-[opacity,visibility] duration-150 data-active:visible data-active:opacity-100 motion-reduce:transition-none"
+        >
+          <p data-label className={labelStyle}>
             <span className="tabular-nums">0{index + 1}</span>
-            <span className="text-gold">/</span>
+            <span data-rule className="h-px w-12 origin-left bg-gold" />
             {name}
           </p>
-          <h2 className={headingStyle}>{headline}</h2>
-          <p className={descriptionStyle}>{description}</p>
+          <h2 className="text-[min(var(--text-h1),6vw,10svh)] font-normal leading-[1.02] tracking-[-.045em] max-sm:text-[min(10.75vw,8svh)]">
+            {headline.map((line) => (
+              <span key={line} className="-mb-[.1em] block overflow-hidden pb-[.1em]">
+                <span data-heading-line className="block">{line}{" "}</span>
+              </span>
+            ))}
+          </h2>
+          <p data-description className={`${descriptionStyle} text-balance`}>{description}</p>
         </div>
       ))}
       <div data-chapter className={chapterStyle}>

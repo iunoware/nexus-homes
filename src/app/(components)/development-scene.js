@@ -6,23 +6,26 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 const assets = "/images/development/";
 // Keep the original frame numbers and alternating reveal directions.
 const stages = [
-  ["landscape", "plots", "roads"],
-  ["entrance"],
+  ["landscape", "plots", "roads", "entrance"],
+  ["details"],
   ["north-villas", "apartment"],
   ["commercial", "central-villas"],
-  ["south-villas"],
-  ["park"],
-  ["vehicles", "details"],
+  ["park", "south-villas"],
+  ["vehicles"],
 ];
 const phases = [
   [0, 0],
-  [49, 66],
+  [0, 0], // Street fixtures load just after the roads, including on mobile.
   [68, 87],
   [89, 109],
   [111, 132],
-  [134, 151],
   [153, 169],
 ];
+
+// Separate opening arrival segment prepended before untouched frame 1.
+// Aligns straight along the east (+X) corridor facing "12 | Arrival canopy | NEXUS HOMES" (96.41, 7.28, 3.48).
+export const INTRO_SCROLL_SHARE = 0.12;
+const ARCH_SIGN_TARGET = [96.41, 7.28, 3.48];
 
 async function request(name, signal) {
   const response = await fetch(assets + name, { signal, cache: "force-cache" });
@@ -32,9 +35,9 @@ async function request(name, signal) {
 
 export const LIGHTING_PRESETS = {
   morning: {
-    sunlight: 5.15,
+    sunlight: 5.3,
     elevation: 32,
-    sky: 1.9,
+    sky: 1.4,
     fog: 0.00125,
     exposure: 0.94,
     wind: 0.22,
@@ -43,12 +46,12 @@ export const LIGHTING_PRESETS = {
     fogColor: 0xd7e3ec,
     hemiSky: 0xdcecff,
     hemiGround: 0xc8bfae,
-    hemiIntensity: 0.92,
+    hemiIntensity: 1.02,
     skyTint: [0.96, 1.0, 1.06],
     skyGain: 0.56,
     envIntensity: 0.16,
     showSunDisc: 1,
-    cloudCoverage: 0.26,
+    cloudCoverage: 0.21,
     cloudDensity: 0.32,
     cloudElevation: 0.58,
     cloudSpeed: 0.000016,
@@ -62,12 +65,12 @@ export const LIGHTING_PRESETS = {
     fog: 0.00165,
     exposure: 0.93,
     wind: 0.24,
-    warmth: 0.42,
-    sunColor: 0xffe4c2,
+    warmth: 0.32,
+    sunColor: 0xffe9cf,
     fogColor: 0xcbd3dc,
     hemiSky: 0xaec4e2,
     hemiGround: 0x9aa09a,
-    hemiIntensity: 0.7,
+    hemiIntensity: 0.85,
     skyTint: [1.0, 0.97, 0.98],
     skyGain: 0.49,
     envIntensity: 0.15,
@@ -76,7 +79,7 @@ export const LIGHTING_PRESETS = {
     cloudDensity: 0.4,
     cloudElevation: 0.46,
     cloudSpeed: 0.00002,
-    night: 0.14,
+    night: 0.06,
     lampIntensity: 0.26,
   },
   night: {
@@ -109,7 +112,7 @@ function resolvePreset(raw) {
   return { ...LIGHTING_PRESETS.morning, ...raw };
 }
 
-function createRadialGlowTexture(inner, mid, edge = "rgba(255,200,120,0)") {
+function createRadialGlowTexture(inner, mid, edge, core = 0) {
   const size = 128;
   const c = document.createElement("canvas");
   c.width = c.height = size;
@@ -122,7 +125,7 @@ function createRadialGlowTexture(inner, mid, edge = "rgba(255,200,120,0)") {
     size / 2,
     size / 2,
   );
-  grad.addColorStop(0, inner);
+  grad.addColorStop(core, inner);
   grad.addColorStop(0.35, mid);
   grad.addColorStop(1, edge);
   ctx.fillStyle = grad;
@@ -132,7 +135,7 @@ function createRadialGlowTexture(inner, mid, edge = "rgba(255,200,120,0)") {
   return tex;
 }
 
-export async function createFlight(canvas, settings, signal) {
+export async function createFlight(canvas, settings, signal, annotations) {
   const active = resolvePreset(settings);
   const fromState = resolvePreset(settings);
   const toState = resolvePreset(settings);
@@ -198,11 +201,12 @@ export async function createFlight(canvas, settings, signal) {
   const warmGlassColor = new T.Color(0xffc978);
   const buildingGlass = [];
   const lampGlows = [];
-  const lampPools = [];
+  let lampPools;
   const lampGlowTex = createRadialGlowTexture(
-    "rgba(255,232,185,1)",
-    "rgba(255,196,112,0.42)",
-    "rgba(255,170,80,0)",
+    "rgba(255,250,226,1)",
+    "rgba(255,220,165,0.16)",
+    "rgba(255,208,145,0)",
+    0.09,
   );
   const lampPoolTex = createRadialGlowTexture(
     "rgba(255,214,142,0.55)",
@@ -211,7 +215,7 @@ export async function createFlight(canvas, settings, signal) {
   );
   const lampGlowMat = new T.SpriteMaterial({
     map: lampGlowTex,
-    color: 0xffd796,
+    toneMapped: false,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -228,21 +232,21 @@ export async function createFlight(canvas, settings, signal) {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const lampPoolGeo = new T.PlaneGeometry(15, 15);
+  const lampPoolGeo = new T.PlaneGeometry(12, 12);
   lampPoolGeo.rotateX(-Math.PI / 2);
 
   // Subtle unshadowed warm-white area pools illuminating actual roads, facades, and entrance arch
   const streetPointLights = [
-    { pos: [0, 12, 56], distance: 78, strength: 130 }, // South avenue & villas
-    { pos: [0, 12, 4], distance: 76, strength: 120 }, // Central crossroads & park
-    { pos: [-48, 13, -24], distance: 78, strength: 135 }, // Apartment district
-    { pos: [52, 13, -4], distance: 76, strength: 130 }, // Commercial plaza & east road
-    { pos: [101, 10, 3.5], distance: 38, strength: 75 }, // Entrance arch & Nexus Homes sign
-  ].map(({ pos, distance, strength }, index) => {
+    { pos: [0, 12, 56], distance: 78, strength: 38 }, // South avenue & villas
+    { pos: [0, 8, 4], distance: 76, strength: 22 }, // Central crossroads & park
+    { pos: [-48, 9, -18], distance: 78, strength: 24 }, // Apartment district
+    { pos: [52, 13, -4], distance: 76, strength: 38 }, // Commercial plaza & east road
+    { pos: [102.5, 9.2, 3.5], distance: 42, strength: 26 }, // Entrance arch & Nexus Homes sign
+  ].map(({ pos, distance, strength }) => {
     const light = new T.PointLight(0xffdfb0, 0, distance, 1.5);
     light.position.set(pos[0], pos[1], pos[2]);
     light.castShadow = false;
-    light.userData = { strength, index };
+    light.userData.strength = strength;
     scene.add(light);
     return light;
   });
@@ -340,18 +344,16 @@ export async function createFlight(canvas, settings, signal) {
       mat.emissiveIntensity = night * 0.85;
     }
     const showLamps = lamps > 0.02;
-    lampGlowMat.opacity = lamps * 0.78;
-    lampPoolMat.opacity = lamps * 0.36;
+    lampGlowMat.opacity = lamps;
+    lampPoolMat.opacity = lamps * 0.56;
     landscapePoolMat.opacity = lamps * 0.16;
     for (const sprite of lampGlows) sprite.visible = showLamps;
-    for (const pool of lampPools) pool.visible = showLamps;
+    if (lampPools) lampPools.visible = showLamps;
     for (const pool of landscapePools) pool.visible = showLamps;
 
-    // Respect adaptive quality for real-time unshadowed point lights
+    // All five unshadowed lights are already in the shader at every quality level.
     for (const light of streetPointLights) {
-      const allowed =
-        level === 0 || (level === 1 && light.userData.index < 3);
-      light.intensity = allowed ? lamps * light.userData.strength : 0;
+      light.intensity = lamps * light.userData.strength;
     }
 
     gpu.shadowMap.needsUpdate = true;
@@ -371,10 +373,12 @@ export async function createFlight(canvas, settings, signal) {
     scene.environmentIntensity = active.envIntensity;
     dirty = true;
   }
+  const viewport = new T.Vector2();
   let ratio = Math.min(devicePixelRatio, mobile ? 1.25 : 1.75);
   function resize() {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
+    viewport.set(clientWidth, clientHeight);
     camera.aspect = clientWidth / clientHeight;
     camera.fov = T.MathUtils.radToDeg(
       2 * Math.atan(0.421875 * Math.max(1, Math.min(1.8, 1.6 / camera.aspect))),
@@ -496,7 +500,8 @@ export async function createFlight(canvas, settings, signal) {
       const first = objects[0],
         key = first.material.name;
       if (!mapped.has(key)) {
-        const mat = finish(first.material).clone();
+        // Vehicle glass and tyre rubber ("stone") have their own exported PBR values.
+        const mat = name === "vehicles" ? first.material : finish(first.material).clone();
         const plant = mat.alphaTest > 0 || key === "leaves";
         if (key.startsWith("tree-")) {
           mat.side = T.DoubleSide;
@@ -548,7 +553,7 @@ export async function createFlight(canvas, settings, signal) {
     }
     const accents = [...mapped.values()]
       .map(({ mat }) => mat)
-      .filter((mat) => /^(stone|siding|earth)$/.test(mat.name));
+      .filter((mat) => name !== "vehicles" && /^(stone|siding|earth)$/.test(mat.name));
     if (name !== "vehicles") {
       for (const { mat } of mapped.values()) {
         if (mat.name === "glass") {
@@ -558,40 +563,34 @@ export async function createFlight(canvas, settings, signal) {
         }
       }
     }
-    // Place warm luminaire glow sprites and road light pools at exact Street LED arm tips
+    // GLTFLoader sanitizes node.name and keeps the original name on the parent of both primitives.
     if (name === "details") {
-      const box = new T.Box3();
-      const center = new T.Vector3();
-      const headLocal = new T.Vector3(1.05, 5.26, 0);
-      const headWorld = new T.Vector3();
-      root.traverse((obj) => {
-        if (
-          !obj.isMesh ||
-          (!/Street LED/i.test(obj.name || "") &&
-            !/Street LED/i.test(obj.parent?.name || ""))
-        )
-          return;
-        obj.updateMatrixWorld(true);
-        box.setFromObject(obj);
-        if (box.isEmpty()) return;
-        box.getCenter(center);
-        headWorld.copy(headLocal).applyMatrix4(obj.matrixWorld);
-        if (!box.containsPoint(headWorld)) {
-          headWorld.set(center.x, box.max.y - 0.14, center.z);
-        }
+      const lamps = root.children.filter((node) => node.userData.name?.includes("Street LED"));
+      const road = scene.getObjectByName("roads").getObjectByName("asphalt_03_Diffuse");
+      const down = new T.Vector3(0, -1, 0);
+      const ray = new T.Raycaster();
+      const pool = new T.Object3D();
+      lampPools = new T.InstancedMesh(lampPoolGeo, lampPoolMat, lamps.length);
+      lampPools.count = 0;
+      lampPools.visible = active.lampIntensity > 0.02;
+      group.add(lampPools);
+      for (const lamp of lamps) {
         const sprite = new T.Sprite(lampGlowMat);
-        sprite.position.copy(headWorld);
-        sprite.scale.set(4.8, 4.8, 1);
+        // Centre of the LED diffuser, just below its metal housing.
+        sprite.position.set(1.09, 5.38, 0).applyMatrix4(lamp.matrixWorld);
+        sprite.scale.set(2.4, 2.4, 1);
         sprite.visible = active.lampIntensity > 0.02;
         group.add(sprite);
         lampGlows.push(sprite);
 
-        const pool = new T.Mesh(lampPoolGeo, lampPoolMat);
-        pool.position.set(headWorld.x, box.min.y + 0.12, headWorld.z);
-        pool.visible = active.lampIntensity > 0.02;
-        group.add(pool);
-        lampPools.push(pool);
-      });
+        ray.set(sprite.position, down);
+        const [hit] = ray.intersectObject(road);
+        if (!hit) continue;
+        pool.position.copy(hit.point).addScaledVector(hit.face.normal, 0.04);
+        pool.quaternion.setFromUnitVectors(pool.up, hit.face.normal);
+        pool.updateMatrix();
+        lampPools.setMatrixAt(lampPools.count++, pool.matrix);
+      }
     }
     groups.push({ group, stage, cut, accents });
     scene.add(group);
@@ -659,6 +658,14 @@ export async function createFlight(canvas, settings, signal) {
       disposeTree(model.scene);
       return;
     }
+    if (name === "details") {
+      // This GLB also contains the park's bollards, litter bins and flower beds.
+      const parkDetails = new T.Group();
+      for (const node of [...model.scene.children]) {
+        if (!node.userData.name?.includes("Street LED")) parkDetails.add(node);
+      }
+      batch(parkDetails, "park-details", stages.findIndex((names) => names.includes("park")));
+    }
     const group = batch(model.scene, name, stage);
     // The crown texture arrives with the first villa or apartment, after the terrain.
     if (!mobile && !treesReady && materials.has("tree-tuft")) {
@@ -679,10 +686,11 @@ export async function createFlight(canvas, settings, signal) {
       .map((name) => ({ name, stage })),
   );
   let pending = 0;
+  let parkPending = true;
   function loadAhead() {
     while (pending < 2 && queue.length && !signal.aborted) {
-      if (mobile && frame === 1) return;
-      if (queue[0].stage >= 5 && frame < 45) return;
+      if (mobile && frame === 1 && queue[0].name !== "details") return;
+      if (queue[0].name === "vehicles" && frame < 45) return;
       const { name, stage } = queue.shift();
       pending++;
       load(name, stage)
@@ -690,6 +698,7 @@ export async function createFlight(canvas, settings, signal) {
           if (!signal.aborted) console.warn(`Cannot load ${name}`, error);
         })
         .finally(() => {
+          if (name === "park") parkPending = false;
           pending--;
           dirty = true;
           loadAhead();
@@ -831,14 +840,78 @@ export async function createFlight(canvas, settings, signal) {
   setQuality(mobile ? 1 : 0);
 
   let frame = 1;
+  let introProgress = 0; // 0 = outside entrance arch, 1 = seamless handoff to untouched frame 1
   const { smoothstep, lerp } = T.MathUtils;
   const position = new T.Vector3();
+  const introLookTarget = new T.Vector3();
+  const introLookMat = new T.Matrix4();
+  const introQuat = new T.Quaternion();
+  const frame1Quat = new T.Quaternion();
+  const worldUp = new T.Vector3(0, 1, 0);
+  const f0 = flight.frames[0];
+  const introCurve = new T.CatmullRomCurve3(
+    [
+      new T.Vector3(122, 8.2, 3.5), // Straight east approach facing NEXUS HOMES signage
+      new T.Vector3(110, 8.0, 3.5), // Close readable composition of the entrance arch
+      new T.Vector3(102, 16.5, 10.5), // Smooth rise cleanly above the canopy fascia (y=7.7 max)
+      new T.Vector3(96, 40, 68), // Sweeping climb revealing the plotted development
+      new T.Vector3(f0[0], f0[1], f0[2]), // Exact untouched Frame 1 starting position
+    ],
+    false,
+    "centripetal",
+    0.5,
+  );
+  const introLookCurve = new T.CatmullRomCurve3(
+    [
+      new T.Vector3(ARCH_SIGN_TARGET[0], ARCH_SIGN_TARGET[1], ARCH_SIGN_TARGET[2]),
+      new T.Vector3(ARCH_SIGN_TARGET[0], ARCH_SIGN_TARGET[1], ARCH_SIGN_TARGET[2]),
+      new T.Vector3(72, 6, 12),
+      new T.Vector3(24, 4, 34),
+      new T.Vector3(12, 2, 40),
+    ],
+    false,
+    "centripetal",
+    0.5,
+  );
+  // Surface hits from the four GLBs at the category stops, with clear sightlines in these frames.
+  const targets = [
+    { name: "plots", start: 48, end: 88, point: new T.Vector3(39.31, 0.119, 40.838) },
+    { name: "south-villas", start: 116, end: 144, point: new T.Vector3(10.132, 5.014, 46.642) },
+    { name: "apartment", start: 176, end: 200, point: new T.Vector3(-45.136, 7.975, -26.98) },
+    { name: "commercial", start: 229, end: 252, point: new T.Vector3(48.371, 5.705, -11.54) },
+  ];
+  const projected = new T.Vector3();
+  let visibleNote;
+  function updateAnnotation(f, missing) {
+    const { x: width, y: height } = viewport;
+    let next;
+    if (!missing && width >= 1024 && height >= 540) {
+      const index = targets.findIndex(({ start, end }) => f >= start && f <= end);
+      const target = targets[index];
+      if (target && groups.some(({ group }) => group.name === target.name && group.visible)) {
+        projected.copy(target.point).applyMatrix4(screen.value);
+        const x = (1 + projected.x) * width / 2;
+        const y = (1 - projected.y) * height / 2;
+        // Keep the whole leader and label clear of the story, controls and chat widgets.
+        if (Math.abs(projected.z) <= 1 && x > width * 0.55 && x < width - 264 &&
+            y > 216 && y < height - 180) {
+          next = annotations[index];
+          next.style.transform = `translate3d(${x}px,${y}px,0)`;
+        }
+      }
+    }
+    if (next !== visibleNote) {
+      visibleNote?.removeAttribute("data-visible");
+      next?.setAttribute("data-visible", "");
+      visibleNote = next;
+    }
+  }
   let previousReveal = false;
   function draw(f) {
-    const lo = Math.floor(f) - 1,
+    const lo = Math.max(0, Math.min(flight.frames.length - 1, Math.floor(f) - 1)),
       hi = Math.min(flight.frames.length - 1, lo + 1);
     const [x, y, z, pitch, yaw, offset, slope] = flight.frames[lo].map(
-      (v, i) => lerp(v, flight.frames[hi][i], f - lo - 1),
+      (v, i) => lerp(v, flight.frames[hi][i], Math.max(0, Math.min(1, f - lo - 1))),
     );
     const p = (f - 1) / (flight.frames.length - 1);
     const plots = smoothstep(p, 0.09, 0.2) - smoothstep(p, 0.27, 0.36);
@@ -870,6 +943,20 @@ export async function createFlight(canvas, settings, signal) {
       lerp(pan, yaw + gutter, aerial),
       0, "YXZ",
     );
+
+    // Prepend smooth east-side entrance arrival spline seamlessly ending at Frame 1
+    if (introProgress < 1) {
+      const u = introProgress;
+      const eased = u * u * (3 - 2 * u); // Gentle drone ease in/out
+      const blendToFrame1 = smoothstep(u, 0.42, 1);
+      frame1Quat.copy(camera.quaternion);
+      introCurve.getPoint(eased, camera.position);
+      introLookCurve.getPoint(eased, introLookTarget);
+      introLookMat.lookAt(camera.position, introLookTarget, worldUp);
+      introQuat.setFromRotationMatrix(introLookMat);
+      camera.quaternion.copy(introQuat).slerp(frame1Quat, blendToFrame1);
+    }
+
     camera.updateMatrixWorld();
     screen.value.multiplyMatrices(
       camera.projectionMatrix,
@@ -888,11 +975,12 @@ export async function createFlight(canvas, settings, signal) {
         mat.emissiveIntensity = highlights[group.name] ?? 0;
       }
       const [start, end] = phases[stage];
-      const visible = f >= start;
+      const visible = f >= start && (group.name !== "park-details" ||
+        groups.some((row) => row.group.name === "park"));
       if (visible !== group.visible) gpu.shadowMap.needsUpdate = true;
       group.visible = visible;
       if (visible && f < end) {
-        cut.value.set(stage % 2 ? offset : 1 - offset, Math.abs(slope));
+        cut.value.set(slope < 0 ? offset : 1 - offset, Math.abs(slope));
         revealing = true;
       } else cut.value.set(1, 0);
     }
@@ -905,8 +993,11 @@ export async function createFlight(canvas, settings, signal) {
       : p >= 0.55 && p < 0.75 ? "apartment"
       : p >= 0.35 && p < 0.55 ? "south-villas"
       : null;
-    const missing = subject && !groups.some(({ group }) => group.name === subject);
+    const missing =
+      (subject === "south-villas" && parkPending) ||
+      (subject && !groups.some(({ group }) => group.name === subject));
     canvas.toggleAttribute("data-missing", Boolean(missing));
+    if (dirty) updateAnnotation(f, missing);
     if (!missing) gpu.render(scene, camera);
     dirty = false;
   }
@@ -1008,12 +1099,27 @@ export async function createFlight(canvas, settings, signal) {
   draw(1);
   loadAhead();
   return {
-    seek(progress) {
-      // Hold the clear plot layout until the second half of its chapter.
-      const hold = smoothstep(progress, 0.1, 0.25) - smoothstep(progress, 0.25, 0.44);
-      frame = 1 + progress * (flight.frames.length - 1) - 9 * hold;
+    seek(scrollProgress) {
+      if (scrollProgress < INTRO_SCROLL_SHARE) {
+        introProgress = Math.max(0, scrollProgress / INTRO_SCROLL_SHARE);
+        frame = 1;
+      } else {
+        introProgress = 1;
+        const progress = Math.max(
+          0,
+          Math.min(
+            1,
+            (scrollProgress - INTRO_SCROLL_SHARE) / (1 - INTRO_SCROLL_SHARE),
+          ),
+        );
+        // Hold the clear plot layout until the second half of its chapter.
+        const hold =
+          smoothstep(progress, 0.1, 0.25) - smoothstep(progress, 0.25, 0.44);
+        frame = 1 + progress * (flight.frames.length - 1) - 9 * hold;
+      }
       loadAhead();
       dirty = true;
+      return introProgress < 1 ? -1 : (frame - 1) / (flight.frames.length - 1);
     },
     setTimeOfDay(presetName) {
       const target = LIGHTING_PRESETS[presetName];
